@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  toolbox-notification-api-sys:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: toolbox-notification-api-sys
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev  # Cambia a `qa` o `prod` según el entorno que necesites probar
+    restart: always

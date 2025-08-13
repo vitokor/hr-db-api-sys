@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE xml>
+<configuration>
+    <property resource="application.properties" />
+
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <!-- encoders are assigned the type ch.qos.logback.classic.encoder.PatternLayoutEncoder by default -->
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="rabbit" class="org.springframework.amqp.rabbit.logback.AmqpAppender">
+        <filter class="es.soaint.sys.notification.log.CustomFilter">
+            <levels>TRACE|ERROR</levels>
+        </filter>
+        <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+                <timestamp>
+                    <fieldName>timestamp</fieldName>
+                    <timeZone>UTC</timeZone>
+                </timestamp>
+                <pattern>
+                    <pattern>
+                        {
+                        "correlationId": "%X{camel.exchangeId}",
+                        "serviceVersion": "${info.app.version}",
+                        "serviceHostName": "${hostname}",
+                        "flow": "%X{camel.routeId}",
+                        "system": "${info.app.name}"
+                        }
+                    </pattern>
+                </pattern>
+                <logLevel>
+                    <fieldName>level</fieldName>
+                </logLevel>
+                <message>
+                    <fieldName>detail</fieldName>
+                </message>
+                <tags/>
+
+            </providers>
+        </encoder>
+        <addresses>${spring.rabbitmq.host}:${spring.rabbitmq.port}</addresses>
+        <username>${spring.rabbitmq.username}</username>
+        <password>${spring.rabbitmq.password}</password>
+        <generateId>true</generateId>
+        <virtualHost>${spring.rabbitmq.virtualHost}</virtualHost>
+        <exchangeName>${spring.rabbitmq.exchange}</exchangeName>
+        <charset>UTF-8</charset>
+        <deliveryMode>NON_PERSISTENT</deliveryMode>
+        <routingKeyPattern>${spring.rabbitmq.routingKey}</routingKeyPattern>
+        <failureLimit>${spring.rabbitmq.failureLimit}</failureLimit>
+        <retryDelay>${spring.rabbitmq.retryDelay}</retryDelay>
+    </appender>
+
+    <appender name="Async" class="ch.qos.logback.classic.AsyncAppender">
+        <appender-ref ref="rabbit"/>
+    </appender>
+
+    <logger name="AsyncLogger" level="TRACE" additivity="false">
+        <appender-ref ref="Async"/>
+    </logger>
+    <logger name="AsyncLoggerError" level="ERROR" additivity="false">
+        <appender-ref ref="Async"/>
+    </logger>
+
+    <root level="INFO">
+        <appender-ref ref="STDOUT" />
+    </root>
+
+</configuration>
